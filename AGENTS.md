@@ -1,12 +1,16 @@
 # Lore Keeper agent instructions
 
-Read `docs/SOURCE_OF_TRUTH.md` first. It is the only source of truth for requirements, decisions and rules, and it wins over any other file.
+Read `docs/SOURCE_OF_TRUTH.md` before every task. It is the only source of truth for requirements, decisions and rules; it wins over every other file. Read the relevant product specification and accepted ADRs before changing their areas.
 
-## Engineering rules (from Constraints)
+## Engineering rules
 
-- Never run `dart run build_runner`. It deletes the committed `.g.dart` Hive adapters. Edit adapters by hand.
-- `flutter analyze` must report zero issues and `flutter test` must pass before any task is called done.
-- Layering: models, then database, then services, then providers, then modules and widgets, then screens. Widgets never open Hive boxes.
-- State uses Provider with ChangeNotifier. Do not add Riverpod providers; the Riverpod scope in main.dart is reserved.
-- Use the debug logger, not print.
-- Check a third-party package's current documentation before using its API.
+- Follow the approved Svelte 5 + TypeScript frontend and Rust/WASM domain architecture.
+- Keep domain rules in Rust; keep browser APIs, OPFS and worker integration behind adapters.
+- Feature modules never access SQLite or OPFS directly.
+- Use typed, validated frontend/domain contracts.
+- SQLite runs in a dedicated worker with single-writer coordination.
+- Browser storage is not a backup; test persistence, quota and recovery behaviour.
+- Do not add Flutter, Dart, Hive, Provider, Riverpod or Tauri to the new application.
+- Run the formatting, lint, type-check, unit, frontend and browser integration checks required by `docs/SOURCE_OF_TRUTH.md`.
+- Commit messages cite requirement IDs and applicable decision IDs.
+- Check current third-party package documentation and browser compatibility before using an API.
