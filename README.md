@@ -1,33 +1,21 @@
 # Lore Keeper
 
-A desktop-first, offline-first creative writing and world-building app built with Flutter.
+A local-first worldbuilding studio for creating, organising, exploring and maintaining fictional universes.
+
+The approved rebuild is a browser-native, responsive PWA using Svelte 5 and TypeScript, with a Rust domain engine compiled to WebAssembly and SQLite stored locally in OPFS. The application is designed to work offline after its initial load. No account or cloud service is required.
+
+## Project status
+
+The repository's existing Flutter application is the legacy feature reference. The approved redesign is being prepared on the `redesign/rust-web-foundation` branch. The new application has not yet replaced the legacy runtime.
 
 ## Documentation
 
-`docs/SOURCE_OF_TRUTH.md` is the only source of truth for requirements, decisions and rules. Read it before any task; it wins over any other file.
-
-## Run
-
-Requirements: Flutter 3.9.2 or newer, plus the platform toolchain for your target.
-
-```bash
-flutter pub get
-flutter run -d windows
-```
-
-Analyze and test:
-
-```bash
-flutter analyze
-flutter test
-```
-
-Never run `dart run build_runner`; it deletes the committed Hive `.g.dart` adapters.
-
-## Docs
-
-Start at `docs/README.md`.
+- [Source of truth](docs/SOURCE_OF_TRUTH.md) — authoritative requirements, decisions and engineering rules.
+- [Product specification](docs/product/PRODUCT_SPEC.md) — approved product behaviour and UX principles.
+- [Architecture decisions](docs/architecture/adr/) — accepted technical decisions.
+- [M0 architecture backlog](docs/implementation/M0_ARCHITECTURE_BACKLOG.md) — first implementation milestone.
+- [Documentation index](docs/README.md).
 
 ## License
 
-License: to be decided.
+To be decided.
