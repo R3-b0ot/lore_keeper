@@ -60,7 +60,7 @@ Flutter is the only fixed technology. Everything else can change, but only throu
 
 ## Requirements register
 
-22 requirements across six phases. "Status" is based on reading the code on Nov 7, 2026; "To verify" means an Sep 20 audit finding that may or may not still be open.
+35 requirements across the approved implementation milestones. "Status" is based on reading the code on Nov 7, 2026; "To verify" means an Sep 20 audit finding that may or may not still be open.
 
 | ID | Requirement | Phase | Status | Done when |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ This section supersedes the earlier Flutter phase ordering. The requirement regi
 - Every user-facing feature has keyboard and responsive interaction acceptance checks.
 - On any conflict between requirements, stop and ask (Rule 7).
 
-## Step 1: docs cleanup
+## Step 1: docs cleanup (historical procedure; R-01 was completed on the legacy branch)
 
 Of 24 items in the repo, 6 should be deleted, 8 merged then archived, 4 archived, 4 kept and 2 rewritten. The verdicts below are a first pass from headings and openings; the builder must read each file fully and correct the table where the full read disagrees.
 
@@ -178,8 +178,8 @@ Builders must wait for the owner's answer on any item that blocks their phase; t
 | 2 | Is the community theme engine (Dracula pack, token files, JSON themes) still wanted? | Not before maps; archive its docs and keep the current minimal pack | Archiving docs/overhaul/03 |
 | 3 | Are the two long specs (manuscript, species) subordinate to this doc, or folded into it? | Subordinate, reconciled when their phase starts | Phase 0 step 5, Phase 2 |
 | 4 | Build the card foundation (Phase 3) before maps? | Yes: maps, graph and the placeholder tabs all depend on it | Phase 3 |
-| 5 | Stay on Provider, or move to Riverpod (the scope is already wrapped in main.dart)? | Stay on Provider | Phase 3 |
-| 6 | Stay on Hive for the card system, or choose a store better suited to linked data? | Stay on Hive until a concrete need appears | Phase 3 |
+| 5 | Frontend state management? | Resolved Dec 5, 2026: use Svelte 5 runes for UI state; do not add a separate state-management framework unless a documented need emerges | None |
+| 6 | Primary persistence engine? | Resolved Dec 5, 2026: SQLite in OPFS, accessed through a worker; Hive is not part of the new application | None |
 | 7 | What happens to the .agent folder? | Archive it under docs/archive/ until the project agents (R-22) are trusted | Phase 0 |
 | 8 | Which license does the repo use? README has a placeholder | Owner: decide later; the README says "License: to be decided" | Phase 0 README rewrite |
 | 9 | Should Continue writing reopen the last document opened from any entry point? Today the stored key is not updated when a document is opened from the Index page, so resume can miss it | Yes: update it on every document open | Phase 2 |
