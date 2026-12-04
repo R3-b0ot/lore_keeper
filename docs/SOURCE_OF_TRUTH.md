@@ -23,13 +23,13 @@ Flutter is the only fixed technology. Everything else can change, but only throu
 
 | ID | Decision |
 | --- | --- |
-| D-01 | Flutter is fixed. Storage, state management and folder structure may be reworked by a recorded decision. |
-| D-02 | Desktop first, Windows primary. Other platforms should need UI changes only, never logic changes. |
-| D-03 | Offline-first with local storage. No account, no cloud requirement. |
-| D-04 | The app is pre-alpha. Existing Hive data may be wiped; no migration or importer is needed for it. |
+| D-01 | Approved Dec 5, 2026: Flutter is replaced. The product is a browser-native web application built with Svelte 5 and TypeScript; Rust compiled to WebAssembly owns domain logic. No Tauri or desktop wrapper is required for the initial product. |
+| D-02 | Approved Dec 5, 2026: Web-first, responsive across desktop, tablet and mobile. Ship as an installable PWA with offline capability after initial load. |
+| D-03 | Approved Dec 5, 2026: Local-first and offline-capable. The user's browser/device is the primary runtime and storage location. No account, cloud requirement, synchronisation or collaboration in the initial product. |
+| D-04 | Confirmed Dec 5, 2026: Start with a clean database. No Hive importer, legacy-data migration or compatibility layer is required. Existing code is a feature/reference source only. |
 | D-05 | Map v1 stays removed (cleanup commit 4855305). The new map system is built from scratch, in the style of Inkarnate. |
 | D-06 | Built-in map art is first-party and Creative Commons licensed. Users may also import their own packs. No third-party licensed art. |
-| D-07 | Existing UX (project dashboard, book-opening entry, shell navigation) stays unless a requirement here changes it. |
+| D-07 | Approved Dec 5, 2026: Completely redesign the UI around dedicated worldbuilding workflows. Preserve required capabilities, not the old dashboard, book-opening flow, shell navigation or visual layout. |
 
 ### Product principles
 
@@ -37,15 +37,26 @@ Flutter is the only fixed technology. Everything else can change, but only throu
 - **P-02** Every feature works without AI. AI output is a suggestion the user reviews, and it never overwrites user data.
 - **P-03** Modules never open the database directly.
 - **P-04** Cross-cutting systems (search, linking, assets, history, export) are built once and shared.
+- **P-05** A world is the primary workspace. Atlas entities, documents, relationships, events and assets share one world context.
+- **P-06** Entities, documents and events are distinct domain concepts; references connect them without collapsing them into one model.
+- **P-07** Local ownership must be honest: browser storage can be evicted or cleared, so persistent-storage requests, quota awareness, recovery and portable backups are product requirements.
+- **P-08** AI is optional, provider-independent and permission-scoped. AI never silently changes canon or overwrites user-authored data.
+- **P-09** A clean start is intentional. Do not build Hive compatibility or import old Hive boxes.
 
-### Engineering rules (current stack, until a decision replaces them)
+### Engineering rules (approved web/Rust stack)
 
-- Never run `dart run build_runner`. It deletes the committed `.g.dart` Hive adapters. Edit adapters by hand.
-- `flutter analyze` must report zero issues and `flutter test` must pass before any task is called done.
-- Layering: models, then database, then services, then providers, then modules and widgets, then screens. Widgets never open Hive boxes.
-- State uses Provider with ChangeNotifier. Do not add Riverpod providers; the Riverpod scope in main.dart is reserved.
-- Use the debug logger, not print.
-- Check a third-party package's current documentation before using its API.
+- Frontend: Svelte 5 + TypeScript. Use accessible semantic HTML and a shared design-token system; feature modules must not access persistence directly.
+- Domain: Rust workspace compiled to WebAssembly. Domain rules, IDs, entity operations, relationship traversal and deterministic validation belong in Rust crates, not duplicated in UI code.
+- Persistence: SQLite compiled for the browser and stored in OPFS, accessed through a dedicated worker. Keep a single active writer and coordinate multiple tabs; never silently overwrite concurrent changes.
+- Attachments: OPFS asset storage with explicit metadata, usage tracking and safe deletion.
+- Editor: Tiptap/ProseMirror with typed entity-reference extensions. Persist a versioned document representation, not rendered HTML alone.
+- Browser storage is not a backup. Request persistent storage where supported, monitor quota, handle unavailable OPFS/SQLite capabilities clearly, and make export/restore discoverable.
+- Define typed frontend/domain contracts. Do not pass unvalidated arbitrary JSON through the application boundary.
+- No Hive, Flutter, Dart, Provider, Riverpod, Tauri or desktop-only dependencies in the new application.
+- cargo fmt --check, cargo clippy --all-targets --all-features -- -D warnings, Rust tests, TypeScript checks, frontend tests and browser integration tests must pass before a task is called done.
+- Test Chromium, Firefox and WebKit/Safari behaviour for persistence, worker lifecycle, PWA caching, keyboard interaction and recovery before claiming cross-browser support.
+- Use structured logging; never log manuscript contents, private world data or provider secrets.
+- Check current third-party package documentation and browser compatibility before adopting an API.
 
 ## Requirements register
 
@@ -54,23 +65,23 @@ Flutter is the only fixed technology. Everything else can change, but only throu
 | ID | Requirement | Phase | Status | Done when |
 | --- | --- | --- | --- | --- |
 | R-01 | This doc is the single source of truth; old docs are cleaned per Step 1 | 0 | Done | Every row in the Step 1 table is actioned and the exit check passes |
-| R-02 | Remove dead code and stray files; fix still-open audit defects; the legacy chapters box stays open until global search (R-14) stops reading it | 1 | To verify | Analyzer reports zero issues, tests pass, the audit P0 and P1 items are each confirmed fixed or still open, and build_runner and hive_generator are removed from dev dependencies (or their presence is justified in the report) |
+| R-02 | Use the old application as a feature reference only; record the existing capabilities and gaps, then establish a clean web/Rust repository without carrying forward obsolete Flutter code or dependencies | 1 | Not started | Read-only feature inventory is approved; new repository builds; no Flutter/Hive runtime dependency remains; new toolchain checks pass |
 | R-03 | @mention authoring: autocomplete, aliases, plural and possessive matching, typo tolerance, hover preview | 2 | Partial | Each behavior has a passing test and works in the editor |
 | R-04 | Scan tool that finds entity names in a manuscript and creates references; manual links are never overwritten; on or off per project | 2 | Not started | Running the scan on a sample chapter links every known name once and leaves manual links untouched |
 | R-05 | Manuscript history and diff work for documents, not only chapters | 2 | Implemented, verify | A saved document appears in history and its diff opens |
 | R-06 | Export: manuscript to Markdown, DOCX and PDF (EPUB later); whole project to a Markdown zip plus JSON | 2 | Not started | The export setting works and a sample project round-trips to readable files |
 | R-07 | One shared word and character counter | 2 | Implemented, verify | Editor, binder and migration show the same count for the same text |
 | R-08 | Generic card system: user-defined types, subtypes, templates, custom properties, nested child cards, all linked by entity reference; every card has an id, project id, type, title, content, icon, color, asset references, tags and timestamps, and specialised types add their own fields without one shared giant class | 3 | Not started | A new type can be created and filled with no new code |
-| R-09 | Characters, Magic, Calendar, Timeline and Species become specialised views over the card model with no UX regression | 3 | Not started | Each module opens the same screens as today, backed by cards |
+| R-09 | Characters, Magic, Calendar, Timeline and Species become specialised views over the shared entity model, with newly designed workflows | 3 | Not started | Each specialised view uses shared entity identity and relationships, passes its own acceptance tests, and conforms to the redesigned interaction system |
 | R-10 | Locations, Items, Cultures, Languages, Philosophies, Religions, Systems, Research and Arcs ship as card types with templates; placeholder tabs removed | 3 | Not started | No tab shows "Coming soon" |
 | R-11 | Version history and undo on every card | 3 | Not started | Any card can be restored to an earlier snapshot |
 | R-12 | Graph view over the reference engine with type filters, focus and edge-type toggles; replaces the Lore Map stub | 4 | Not started | Selecting a card shows its connections and opens it |
 | R-13 | Relationship types, including family-tree style | 4 | Partial | Family, organisation and custom relation sets can be drawn |
-| R-14 | Global search with a command palette (Ctrl+K) across all entity types | 4 | Partial | One shortcut finds any card, manuscript document or map, and search no longer reads the legacy chapters box |
+| R-14 | Global search with a command palette (Ctrl+K) across worlds, entities, documents, events, collections and assets | 4 | Partial | One shortcut finds every supported record type, ranks useful matches and opens the selected result |
 | R-15 | New map maker: stamps, textures, brushes, layers, pan and zoom | 5 | Not started | A user can paint a world map from the built-in art alone |
 | R-16 | Map pins and zones link to cards by entity reference and show the card's current name, icon and color; a pin or zone can open another map | 5 | Not started | Renaming a card updates every pin that points to it |
 | R-17 | Built-in Creative Commons art sets plus user-imported packs, with license info stored per asset | 5 | Not started | Every shipped asset has a recorded license |
-| R-18 | Whole-project backup and restore in a readable format | 4 | Not started | A backup restores to an identical project |
+| R-18 | Whole-world backup and restore in a readable, versioned portable format (.lorekeeper) | 4 | Not started | A backup restores world records, relationships, documents and assets with integrity checks |
 | R-19 | Import from Markdown, Obsidian and Word | 4 | Not started | A sample Obsidian folder imports as cards with links intact |
 | R-20 | Timelines: multi-card events, lanes, eras tied to calendar systems | 4 | Partial | An event can reference several cards and sit in a named era |
 | R-21 | Project asset library shared by cards and maps: images, icons and imported packs, with usage tracking | 3 | Not started | One asset is used on a card and on a map, and deleting it warns about both uses |
@@ -82,21 +93,34 @@ Status Dropped, with the reason: real-time collaboration, cloud accounts and syn
 
 Deferred, not dropped: the calendar temporal engine from the old master plan. R-20 stays as written until Phase 4 planning, and builders must not revive the engine from the archive.
 
-## Build order
+## Approved implementation order (Dec 5, 2026)
 
-A phase starts only when the previous gate passes and the owner has seen its report. Every gate also requires zero analyzer issues, passing tests, and each listed requirement marked Done with its acceptance check shown.
+This section supersedes the earlier Flutter phase ordering. The requirement register remains the feature inventory; implementation must follow this web/Rust dependency order. A milestone starts only after the previous exit gate passes and the owner has seen its report.
 
-1. **Phase 0, docs cleanup (R-01).** Step 1 below. Gate: the exit check passes and docs/SOURCE_OF_TRUTH.md is the only authoritative document in the repo.
-2. **Phase 1, code cleanup (R-02, R-22).** Remove the .bak file and one-off scripts, re-check each Sep 20 audit finding against current code, fix what is still open. Gate: a short report marking each finding fixed, still open or no longer applicable, and the read-only agents of R-22 pass their tests.
-3. **Phase 2, manuscript (R-03 to R-07).** Clean setup of the manuscript module: mention upgrades, scan tool, history, one word counter, export. Gate: a sample project exports to Markdown, DOCX and PDF with every chapter in order.
-4. **Phase 3, card foundation (R-08 to R-11, R-21).** Proposed, pending owner approval (see Open decisions). Gate: Locations works end to end as a card type and Characters opens the same screens as before.
-5. **Phase 4, connectivity and data safety (R-12 to R-14, R-18 to R-20).** Gate: graph view, Ctrl+K search, backup and restore, and at least one import source all work.
-6. **Phase 5, maps (R-15 to R-17).** The largest piece, built last. Gate: a world map painted from built-in art, with a pin that links to a Locations card.
+1. **M0 — Architecture proof:** establish the Svelte 5/TypeScript app, Rust workspace, WASM build, typed boundary, worker-based SQLite/OPFS proof, PWA shell and CI. Prove browser persistence and recovery before feature work.
+2. **M1 — World foundation:** worlds, extensible entity types, entities, first-class relationships, collections, asset store, schema migrations and .lorekeeper export/restore. No Hive import.
+3. **M2 — Atlas and Writing:** redesigned navigation, entity profiles, hybrid Tiptap editor, inline references, backlinks, document hierarchy, history, autosave, global search and manuscript export.
+4. **M3 — Chronicle and Connections:** events, eras, calendars, multi-entity event participation, graph exploration, family/organisation relation sets and deterministic chronology validation.
+5. **M4 — World intelligence:** canon states, provenance, contradiction findings, AI provider abstraction, context permissions and world-level reports.
+6. **M5 — Maps and release hardening:** map maker and asset packs, responsive/mobile refinement, accessibility, import/export expansion, browser matrix, performance and release packaging.
 
-### Rules for every phase
+### M0 exit gate
 
-- Begin with a read-only report: what exists, what this doc requires, and the gap. Change no code until the owner approves it.
-- Commit messages cite requirement IDs.
+- Rust domain crate compiles natively and to wasm32-unknown-unknown.
+- Svelte app invokes typed Rust operations through the approved WASM boundary.
+- A worker can initialise SQLite in OPFS, write and read records, close/reopen and recover them after a reload.
+- Persistent storage is requested where supported; quota and storage failures are surfaced without data-loss claims.
+- PWA shell loads offline after first successful install/cache.
+- CI runs Rust format/lint/tests, TypeScript checks, frontend tests and a browser persistence smoke test.
+- A technical report records browser support limitations and measured bundle/storage behaviour.
+
+### Rules for every milestone
+
+- Begin with a read-only gap report: what exists in the new branch, what this doc requires, and the proposed work. No feature code before the milestone scope is approved.
+- Keep the domain engine independent of Svelte and browser APIs; browser-specific storage and worker integration live behind adapters.
+- Commit messages cite requirement IDs (R-xx) and, where applicable, decision IDs (D-xx).
+- Every persistence change includes migration and recovery tests.
+- Every user-facing feature has keyboard and responsive interaction acceptance checks.
 - On any conflict between requirements, stop and ask (Rule 7).
 
 ## Step 1: docs cleanup
@@ -170,3 +194,30 @@ To change a requirement, decision or rule, add a row with status Proposed. Only 
 | Nov 8, 2026 | Added the docs/audit2 row; changed the .agent verdict to Archive; new exit-check wording; R-21, R-22 and rule 8; docs/reports/ in the docs index; recorded owner answers on the key, license and .agent | Claude | Applied, pending owner review |
 | Nov 8, 2026 | Applied the Stage B proposals: R-02, R-08 and R-14 wording, a note deferring the temporal engine, the ARCHIVED.md allowance in Step 1, and Open decision 9. Manuscript spec questions OQ-2 to OQ-9 are deferred to the Phase 2 kickoff and not copied here | Claude | Applied, pending owner review |
 | Nov 9, 2026 | R-01 Done: docs-cleanup merged to main after the 38 manuscript-rebuild commits (MS-001 to MS-029) were merged separately; analyzer clean and 531 tests passing before the second merge. R-05 and R-07 set to Implemented, verify because that manuscript work covers history and diff (MS-006 to MS-008) and the shared word and character counters (MS-009, MS-010); each still needs its Done-when check run. R-02's audit findings must be re-checked against this merged main, since that work fixed several of them | Claude | Applied, pending owner review |
+
+
+## Approved redesign requirements (Dec 5, 2026)
+
+The owner approved the web-first Rust redesign, clean database start and complete UI redesign on Dec 5, 2026. The following requirements extend the existing R-01 to R-22 register; they do not remove the product capabilities already recorded there.
+
+| ID | Requirement | Phase | Status | Done when |
+| --- | --- | --- | --- | --- |
+| R-23 | Browser-native responsive PWA with offline shell and world editing after initial load | M0 | Not started | Install, reload offline and complete a supported edit workflow on tested desktop and mobile browsers |
+| R-24 | Rust domain engine compiled to WebAssembly, with Svelte 5/TypeScript presentation and no Tauri requirement | M0 | Not started | Domain operations run through typed contracts in native Rust tests and browser WASM tests |
+| R-25 | SQLite in OPFS accessed through a worker, with single-writer coordination across tabs | M0 | Not started | Reload recovery, tab coordination, transaction integrity and unsupported-browser behaviour pass tests |
+| R-26 | Versioned .lorekeeper portable archive containing manifest, database and referenced assets | M1 | Not started | Export/import round-trip preserves records, relationships, documents and assets; archive version is validated |
+| R-27 | World-centric extensible entity model, with entity types and schemas separate from entities | M1 | Not started | Users create and edit custom entity types and fields without a code change |
+| R-28 | First-class directed/undirected relationship records with typed relation, properties, dates, canon status and provenance | M1 | Not started | Relationship traversal, backlinks and graph queries return consistent results |
+| R-29 | Hybrid writing: freeform documents and structured entity profiles connected through inline references | M2 | Not started | A document can mention/link entities; links survive editing/reload and expose backlinks and hover/context previews |
+| R-30 | Canon states and deterministic validation for structural and chronological consistency | M4 | Not started | Findings include evidence and never silently modify established content |
+| R-31 | Optional provider-independent AI with explicit context scope and user approval for changes | M4 | Not started | App works with AI disabled; each request exposes its context scope; generated changes require review |
+| R-32 | Browser storage safety: persistence request, quota monitoring, recovery handling and visible backup guidance | M0 | Not started | Quota, permission, OPFS and interrupted-write failure scenarios are tested and communicated accurately |
+| R-33 | No Hive importer, Hive compatibility layer or migration of existing project data | M0 | Approved | New app starts with an empty schema; no Hive/Dart code or importer is included |
+| R-34 | Complete UI redesign for worldbuilding workflows; old layouts are not a compatibility constraint | M1 | Approved | UX review confirms world-first navigation, Atlas, Writing, Connections and Chronicle workflows across responsive breakpoints |
+| R-35 | Accessibility target WCAG 2.2 AA for core workflows | M5 | Not started | Automated and manual checks cover keyboard use, focus, labels, contrast and screen-reader navigation |
+
+## Approved decision log
+
+| Date | Decision | Owner approval |
+| --- | --- | --- |
+| Dec 5, 2026 | Replace Flutter with Svelte 5/TypeScript and Rust/WASM; web-first PWA; local-first SQLite/OPFS; clean start with no Hive importer; full UI redesign | Approved |
